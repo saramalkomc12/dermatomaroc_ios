@@ -19,7 +19,7 @@ on:
 jobs:
   build-unsigned-ipa:
     name: Build Unsigned IPA (Free / Sideload)
-    runs-on: macos-15
+    runs-on: macos-15-intel
     if: github.event_name != 'workflow_dispatch' || inputs.build_type == 'unsigned'
 
     steps:
@@ -60,7 +60,7 @@ jobs:
 
   build-appstore-ipa:
     name: Build Signed IPA (TestFlight / App Store)
-    runs-on: macos-15
+    runs-on: macos-15-intel
     if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'appstore'
     steps:
       - name: Checkout repository
