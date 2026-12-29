@@ -43,7 +43,7 @@ struct WebViewContainer: UIViewRepresentable {
 
         context.coordinator.bind(webView: webView, refreshControl: refreshControl)
         viewModel.webView = webView
-        viewModel.loadHome()
+        viewModel.loadInitialPage()
 
         return webView
     }

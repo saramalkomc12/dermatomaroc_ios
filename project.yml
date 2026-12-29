@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "2"
     DEVELOPMENT_TEAM: ""
 
 targets:
@@ -23,6 +23,9 @@ targets:
       - path: DermatoMaroc
         excludes:
           - Info.plist
+          - PrivacyInfo.xcprivacy
+    resources:
+      - path: DermatoMaroc/PrivacyInfo.xcprivacy
     settings:
       base:
         PRODUCT_NAME: DermatoMaroc

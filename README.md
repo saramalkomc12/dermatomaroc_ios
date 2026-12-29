@@ -1,75 +1,80 @@
-# DermatoMaroc — Native iOS App (Swift / SwiftUI)
+# DermatoMaroc iOS — Hybrid SwiftUI App
 
-A lightweight, native iOS app wrapping **https://dermatomaroc.com** using `SwiftUI` and `WKWebView`, configured for **cloud iOS builds from Windows** (GitHub Actions & Codemagic) via [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+DermatoMaroc is an iPhone/iPad application built with SwiftUI and WKWebView. It keeps the existing medical website as the source of truth while adding native iOS navigation, article discovery, search and saved references.
 
-## Included Features
-- **Native `WKWebView` shell** with swipe back/forward navigation gestures, cookie persistence, and inline media playback
-- **Pull-to-refresh** (`UIRefreshControl`) directly on the web scroll view
-- **Live offline detection** (`NWPathMonitor`) with an offline banner, full-screen offline/error fallback screen, and automatic reload when connection returns
-- **Native loading experience** with a branded initial splash overlay and slim top navigation progress bar
-- **Smart link handling**: keeps `dermatomaroc.com` pages in-app, opens external links in Safari, and hands `tel:`, `mailto:`, `sms:`, and `whatsapp:` links to iOS
-- **JavaScript dialogs** (`alert`, `confirm`, `prompt`) rendered with native `UIAlertController`
-- **WebKit crash recovery**: automatically reloads if iOS purges the WebKit process in the background
+## What's included in version 2.0
 
----
+- Native five-tab interface: Home, Search, Images, Saved and More.
+- Native home screen with featured navigation and latest articles loaded from the WordPress REST API.
+- Search of published WordPress posts, with a fallback to the website search if the REST API is unavailable.
+- Local bookmarks stored on the device using `UserDefaults`, with a privacy manifest declaring the app-only use reason.
+- Native image-bank and topographic dermatology entry points, with original website content opened in an embedded browser.
+- Embedded `WKWebView` for article details and all existing website pages, including persistent cookies, swipe navigation, pull-to-refresh, JavaScript dialogs, external-link handoff and WebKit process recovery.
+- Offline status banner. Saved articles remain visible offline; live website content requires a connection.
+- Existing XcodeGen, GitHub Actions and Codemagic cloud-build setup retained.
 
-## Build on Windows (No Mac Required)
+## Architecture
 
-### Option 1: GitHub Actions (Free Unsigned `.ipa` in ~3 minutes)
-1. Create a new repository on GitHub (e.g., `dermatomaroc-ios`).
-2. Push this folder from PowerShell:
-   ```powershell
-   cd "DermatoMaroc-iOS"
-   git init -b main
-   git add .
-   git commit -m "Initial DermatoMaroc iOS app"
-   git remote add origin https://github.com/<your-username>/dermatomaroc-ios.git
-   git push -u origin main
-   ```
-3. Open your GitHub repository → **Actions** tab → click the latest **Build DermatoMaroc iOS** workflow run.
-4. Download **`DermatoMaroc-unsigned-ipa`** from the **Artifacts** section and unzip it to get `DermatoMaroc-unsigned.ipa`.
+- **SwiftUI** owns the app shell, tabs, home screen, search, bookmarks and settings/navigation.
+- **WordPress REST API** supplies the latest posts, search results and featured images.
+- **WKWebView** displays the original DermatoMaroc pages. This avoids duplicating the site's medical content and allows editorial updates to remain on the website.
+- **UserDefaults** stores article bookmarks locally on each device. Bookmarks are not synced between devices in this version.
 
-#### Install the Unsigned `.ipa` on Your iPhone (Free Apple ID)
-- Use **[Sideloadly](https://sideloadly.io/)** or **[AltStore](https://altstore.io/)** on Windows:
-  1. Connect your iPhone to your Windows PC via USB.
-  2. Open Sideloadly, drag `DermatoMaroc-unsigned.ipa` in, sign in with your Apple ID, and click **Start**.
-  3. On your iPhone, go to **Settings → General → VPN & Device Management**, tap your Apple ID, and tap **Trust**.
+The app uses the public WordPress REST endpoint at `https://dermatomaroc.com/wp-json/wp/v2/posts`. If the site's REST API is disabled or temporarily unavailable, the app still provides the native navigation and opens the full website for browsing.
 
-> *Note: Free Apple ID sideloaded apps expire every 7 days unless refreshed (AltStore refreshes automatically over Wi-Fi) or signed with a paid Apple Developer account (\$99/year).*
+## Build from Windows using GitHub Actions
 
----
+1. Push this project to the `main` branch of your GitHub repository.
+2. Open **Actions** and select **Build DermatoMaroc iOS**.
+3. The normal push workflow produces an unsigned iOS archive and packages it as `DermatoMaroc-unsigned.ipa`.
+4. Download the `DermatoMaroc-unsigned-ipa` artifact. Use a signing tool and an Apple ID/developer account to sign before installing it on a device.
 
-### Option 2: TestFlight / App Store (Paid Apple Developer Account)
-You can publish directly from Windows using either **Codemagic** (easiest) or **GitHub Actions**:
+### TestFlight / App Store build
 
-- **With Codemagic (`codemagic.yaml` included):**
-  1. Connect your GitHub repo at [codemagic.io](https://codemagic.io).
-  2. Connect your App Store Connect API key under **Teams → Integrations**.
-  3. Update `com.dermatomaroc.app` in `project.yml` and `codemagic.yaml` to match your registered Bundle ID in Apple Developer Portal.
-  4. Run the **`ios-appstore`** workflow — Codemagic signs the build and pushes it straight to TestFlight.
+Run the workflow manually and select `appstore`. Configure these repository secrets first:
 
-- **With GitHub Actions:**
-  1. Add these repository secrets in GitHub (**Settings → Secrets and variables → Actions**):
-     - `APPLE_CERT_BASE64` (base64-encoded `.p12` Apple Distribution certificate)
-     - `APPLE_CERT_PASSWORD`
-     - `APPLE_PROVISIONING_PROFILE_BASE64` (base64-encoded App Store `.mobileprovision`)
-     - `APPLE_TEAM_ID`
-     - *(Optional for auto-upload)* `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_PRIVATE_KEY`
-  2. Go to **Actions → Build DermatoMaroc iOS → Run workflow** and select **`appstore`**.
+- `APPLE_CERT_BASE64`
+- `APPLE_CERT_PASSWORD`
+- `APPLE_PROVISIONING_PROFILE_BASE64`
+- `APPLE_TEAM_ID`
 
----
+For automatic TestFlight upload, also configure:
 
-### Option 3: Build on a Mac with Xcode
+- `APP_STORE_CONNECT_API_KEY_ID`
+- `APP_STORE_CONNECT_ISSUER_ID`
+- `APP_STORE_CONNECT_PRIVATE_KEY`
+
+The TestFlight upload step safely skips itself when the optional App Store Connect API secrets are absent. The signed build still requires the Apple signing secrets above.
+
+## Build using Codemagic
+
+The existing `codemagic.yaml` contains two workflows:
+
+- `ios-unsigned`: creates an unsigned IPA.
+- `ios-appstore`: signs and submits a build to TestFlight using a configured App Store Connect integration.
+
+## Build on a Mac
+
 ```bash
 brew install xcodegen
 xcodegen generate
 open DermatoMaroc.xcodeproj
 ```
-Select your Team under **Signing & Capabilities** and press **Run (`⌘R`)**.
 
----
+Select your Apple development team under **Signing & Capabilities**, then build and run in Xcode.
 
-## Customization
-- **Website URL, Allowed Domains, Brand Colors:** Edit `DermatoMaroc/Config/AppConfig.swift`
-- **App Icon:** Replace `DermatoMaroc/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png` with any **1024×1024 opaque PNG** (no transparency)
-- **Bundle ID / Version:** Edit `project.yml` (`PRODUCT_BUNDLE_IDENTIFIER`, `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`)
+## Project settings
+
+- Website URL and brand colors: `DermatoMaroc/Config/AppConfig.swift`
+- WordPress API and saved bookmarks: `DermatoMaroc/Services/WordPressService.swift`
+- Native screens: `DermatoMaroc/Views/NativeScreens.swift`
+- Main tab shell: `DermatoMaroc/Views/ContentView.swift`
+- Embedded web browser: `DermatoMaroc/Views/WebBrowserView.swift` and `DermatoMaroc/WebView/`
+- Bundle ID and iOS deployment target: `project.yml`
+
+## Important product notes
+
+- This version is an educational reference app, not a diagnostic device or clinical decision-support system.
+- Favorites are stored locally and are not backed up or synchronized by a server.
+- The REST API feed depends on the website exposing its public WordPress posts endpoint.
+- Before App Store submission, test on real iPhones/iPads, review the website's mobile layout inside the browser, provide accurate privacy disclosures, and confirm that the native functionality satisfies Apple's minimum-functionality review requirements.

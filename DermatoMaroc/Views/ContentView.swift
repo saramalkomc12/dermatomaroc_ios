@@ -1,87 +1,89 @@
 import SwiftUI
 
+struct AppPage: Identifiable {
+    let title: String
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+private enum AppTab: Hashable {
+    case home
+    case search
+    case images
+    case saved
+    case more
+}
+
 struct ContentView: View {
     @EnvironmentObject private var networkMonitor: NetworkMonitor
-    @StateObject private var viewModel = WebViewModel()
-
-    private var shouldShowOfflineBanner: Bool {
-        !networkMonitor.isConnected && viewModel.hasCompletedInitialLoad && viewModel.errorState == nil
-    }
-
-    private var shouldShowErrorScreen: Bool {
-        if viewModel.errorState != nil {
-            return true
-        }
-        return !networkMonitor.isConnected && !viewModel.hasCompletedInitialLoad
-    }
+    @StateObject private var articleStore = ArticleStore()
+    @StateObject private var bookmarkStore = BookmarkStore()
+    @State private var selectedTab: AppTab = .home
+    @State private var presentedPage: AppPage?
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color(uiColor: .systemBackground)
-                .ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                if shouldShowOfflineBanner {
-                    HStack(spacing: 8) {
-                        Image(systemName: "wifi.slash")
-                            .font(.footnote.weight(.semibold))
-                        Text("You're offline")
-                            .font(.footnote.weight(.semibold))
-                        Spacer()
-                        Button("Retry") {
-                            viewModel.retry()
-                        }
-                        .font(.footnote.weight(.bold))
-                        .foregroundColor(.white)
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(Color.red.opacity(0.9))
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                }
-
-                ZStack(alignment: .top) {
-                    WebViewContainer(viewModel: viewModel)
-                        .ignoresSafeArea(.container, edges: .bottom)
-
-                    // Slim native top progress bar during page navigations
-                    if viewModel.isLoading && viewModel.hasCompletedInitialLoad && viewModel.estimatedProgress < 1.0 {
-                        ProgressView(value: max(viewModel.estimatedProgress, 0.08), total: 1.0)
-                            .progressViewStyle(.linear)
-                            .tint(AppConfig.brandPrimary)
-                            .scaleEffect(x: 1, y: 0.75, anchor: .top)
-                            .transition(.opacity)
-                    }
-                }
-            }
-
-            // Native full-screen initial loader before first paint
-            if !viewModel.hasCompletedInitialLoad && !shouldShowErrorScreen {
-                LoadingOverlayView(progress: viewModel.estimatedProgress)
-                    .transition(.opacity)
-            }
-
-            // Native offline / connection error screen
-            if shouldShowErrorScreen {
-                let error = viewModel.errorState ?? WebErrorState(
-                    title: "No Internet Connection",
-                    message: "Connect to Wi-Fi or cellular data to browse DermatoMaroc.",
-                    isOffline: true
+        TabView(selection: $selectedTab) {
+            NavigationStack {
+                HomeScreen(
+                    store: articleStore,
+                    onOpenPage: openPage,
+                    onSelectSearch: { selectedTab = .search }
                 )
-                OfflineErrorView(error: error) {
-                    viewModel.retry()
+            }
+            .tabItem { Label("Home", systemImage: "house.fill") }
+            .tag(AppTab.home)
+
+            NavigationStack {
+                SearchScreen(onOpenPage: openPage)
+            }
+            .tabItem { Label("Search", systemImage: "magnifyingglass") }
+            .tag(AppTab.search)
+
+            NavigationStack {
+                ImageBankScreen(onOpenPage: openPage)
+            }
+            .tabItem { Label("Images", systemImage: "photo.on.rectangle.angled") }
+            .tag(AppTab.images)
+
+            NavigationStack {
+                SavedScreen(onOpenPage: openPage)
+            }
+            .tabItem { Label("Saved", systemImage: "bookmark") }
+            .tag(AppTab.saved)
+            .badge(bookmarkStore.articles.count == 0 ? 0 : bookmarkStore.articles.count)
+
+            NavigationStack {
+                MoreScreen(onOpenPage: openPage)
+            }
+            .tabItem { Label("More", systemImage: "square.grid.2x2") }
+            .tag(AppTab.more)
+        }
+        .tint(AppConfig.brandPrimary)
+        .environmentObject(bookmarkStore)
+        .sheet(item: $presentedPage) { page in
+            WebBrowserView(page: page)
+                .presentationDragIndicator(.visible)
+        }
+        .overlay(alignment: .top) {
+            if !networkMonitor.isConnected {
+                HStack(spacing: 8) {
+                    Image(systemName: "wifi.slash")
+                    Text("Offline mode — saved items remain available")
+                        .font(.caption.weight(.semibold))
+                    Spacer(minLength: 0)
                 }
-                .transition(.opacity)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(AppConfig.brandDeep)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .zIndex(2)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: viewModel.hasCompletedInitialLoad)
-        .animation(.easeInOut(duration: 0.2), value: shouldShowOfflineBanner)
-        .animation(.easeInOut(duration: 0.2), value: shouldShowErrorScreen)
-        .onChange(of: networkMonitor.isConnected) { isConnected in
-            if isConnected && (viewModel.errorState != nil || !viewModel.hasCompletedInitialLoad) {
-                viewModel.retry()
-            }
-        }
+        .animation(.easeInOut(duration: 0.2), value: networkMonitor.isConnected)
+    }
+
+    private func openPage(_ page: AppPage) {
+        presentedPage = page
     }
 }

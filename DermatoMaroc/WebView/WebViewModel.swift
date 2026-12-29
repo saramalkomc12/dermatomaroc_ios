@@ -18,13 +18,26 @@ final class WebViewModel: ObservableObject {
     @Published var errorState: WebErrorState?
 
     weak var webView: WKWebView?
+    private let initialURL: URL
+
+    init(initialURL: URL = AppConfig.homeURL) {
+        self.initialURL = initialURL
+    }
+
+    func loadInitialPage() {
+        load(initialURL)
+    }
 
     func loadHome() {
+        load(AppConfig.homeURL)
+    }
+
+    func load(_ url: URL) {
         errorState = nil
         isLoading = true
         let request = URLRequest(
-            url: AppConfig.homeURL,
-            cachePolicy: .useProtocolCachePolicy,
+            url: url,
+            cachePolicy: .returnCacheDataElseLoad,
             timeoutInterval: AppConfig.requestTimeout
         )
         webView?.load(request)
@@ -36,7 +49,7 @@ final class WebViewModel: ObservableObject {
             isLoading = true
             webView.reload()
         } else {
-            loadHome()
+            load(initialURL)
         }
     }
 
