@@ -34,7 +34,7 @@ struct WebBrowserView: View {
                 Spacer()
                 Button { viewModel.goBack() } label: {
                     Image(systemName: "chevron.left")
-                        .foregroundStyle(viewModel.canGoBack ? AppConfig.brandPrimary : .tertiary)
+                        .foregroundStyle(viewModel.canGoBack ? AppConfig.brandPrimary : Color.gray.opacity(0.65))
                 }
                 .disabled(!viewModel.canGoBack)
                 .accessibilityLabel("Go back")
